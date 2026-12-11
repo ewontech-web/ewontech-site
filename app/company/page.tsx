@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import styles from "./page.module.css";
 import PageHero from "../../components/common/PageHero";
 import ContactCTA from "@/components/layout/ContactCTA";
@@ -10,6 +11,13 @@ import {
     CompanyCapabilitySection,
 } from "../../components/company";
 import Footer from "@/components/layout/Footer";
+
+export const metadata: Metadata = {
+  title: "회사소개",
+  description:
+    "2003년 설립, ISO 9001·ISO 14001 인증을 보유한 전자제품 OEM/ODM 제조 기업 이원테크의 연혁, 생산 역량, 조직을 소개합니다.",
+  alternates: { canonical: "/company" },
+};
 
 export default function CompanyPage() {
     return (

@@ -11,7 +11,7 @@ export default function ContactInquirySection() {
                 </div>
 
                 <div className={styles.right}>
-                    <img src="/contact/inquiry.jpg" alt="" className={styles.rightImg} />
+                    <img src="/contact/inquiry.jpg" alt="" className={styles.rightImg} loading="lazy" decoding="async" />
                 </div>
             </div>
         </Container>

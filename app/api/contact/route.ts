@@ -3,6 +3,21 @@ import { Resend } from "resend";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
+function escapeHtml(v: unknown) {
+    return String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+function oneLine(v: unknown, max = 200) {
+    return String(v ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, max);
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 function isEmpty(v: unknown) {
     return !v || String(v).trim() === "";
 }
@@ -23,6 +38,20 @@ export async function POST(req: Request) {
                     { status: 400 }
                 );
             }
+        }
+
+        // 2-1) 형식/길이 검증
+        if (!EMAIL_RE.test(String(body.email).trim())) {
+            return NextResponse.json(
+                { ok: false, message: "이메일 형식을 확인해 주세요." },
+                { status: 400 }
+            );
+        }
+        if (String(body.message).length > 5000) {
+            return NextResponse.json(
+                { ok: false, message: "문의 내용은 5,000자 이내로 입력해 주세요." },
+                { status: 400 }
+            );
         }
 
         // 3) hCaptcha verify (Resend 전에!)
@@ -67,19 +96,19 @@ export async function POST(req: Request) {
             );
         }
 
-        const subject = `[이원테크 문의] ${body.category} / ${body.name}`;
+        const subject = `[이원테크 문의] ${oneLine(body.category, 50)} / ${oneLine(body.name, 50)}`;
 
         const html = `
       <div style="font-family:Arial,sans-serif; line-height:1.6">
         <h2>이원테크 문의 접수</h2>
-        <p><b>분류</b>: ${body.category}</p>
-        <p><b>성함</b>: ${body.name}</p>
-        <p><b>이메일</b>: ${body.email}</p>
-        <p><b>회사명</b>: ${body.company || "-"}</p>
-        <p><b>연락처</b>: ${body.phone}</p>
+        <p><b>분류</b>: ${escapeHtml(body.category)}</p>
+        <p><b>성함</b>: ${escapeHtml(body.name)}</p>
+        <p><b>이메일</b>: ${escapeHtml(body.email)}</p>
+        <p><b>회사명</b>: ${escapeHtml(body.company || "-")}</p>
+        <p><b>연락처</b>: ${escapeHtml(body.phone)}</p>
         <hr/>
         <p><b>문의내용</b></p>
-        <pre style="white-space:pre-wrap">${String(body.message)}</pre>
+        <pre style="white-space:pre-wrap">${escapeHtml(body.message)}</pre>
       </div>
     `;
 
@@ -88,7 +117,7 @@ export async function POST(req: Request) {
             to,
             subject,
             html,
-            replyTo: body.email,
+            replyTo: String(body.email).trim(),
         });
 
         if (error) {

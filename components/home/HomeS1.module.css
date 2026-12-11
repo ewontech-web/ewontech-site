@@ -16,7 +16,7 @@
     position: absolute;
     inset: 0;
     z-index: -2;
-    background-image: url("/home/hero-atmosphere.png");
+    background-image: url("/home/hero-atmosphere.jpg");
     background-size: cover;
     background-position: center;
     transform: scale(1.01);

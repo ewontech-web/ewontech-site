@@ -50,7 +50,7 @@ const items: Item[] = [
         summary: ["미용·마사지기 제품군 OEM/ODM", "부품 조립 및 기능 검증"],
         experience: [
             "허리 벨트 진동운동기 및 안마의자(OEM 생산, GS 홈쇼핑 런칭)",
-            "초음파 미용기, 음이온 맛사지기 개발 및 자체 생산",
+            "초음파 미용기, 음이온 마사지기 개발 및 자체 생산",
         ],
         imageSrc: "/business/cat-4.jpg",
         imageAlt: "뷰티·웰니스",
