@@ -40,6 +40,9 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
   },
   robots: { index: true, follow: true },
+  verification: {
+    google: "ndSXlpClYrZtRoQRjPmXevM2Ardzp-5XwVJqFUFM7Wg",
+  },
 };
 
 const organizationJsonLd = {
