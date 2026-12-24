@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import styles from "./home.module.css";
 
-const DURATION = 5500;
+const DURATION = 3500;
 const REDUCE_QUERY = "(prefers-reduced-motion: reduce)";
 
 function subscribeReduce(cb: () => void) {
@@ -68,7 +68,6 @@ const steps = [
 export default function HomeScope() {
     const [idx, setIdx] = useState(0);
     const [playPref, setPlayPref] = useState<boolean | null>(null);
-    const [hover, setHover] = useState(false);
     const [inView, setInView] = useState(false);
     const [prog, setProg] = useState(0);
     const sectionRef = useRef<HTMLElement | null>(null);
@@ -87,7 +86,7 @@ export default function HomeScope() {
         return () => io.disconnect();
     }, []);
 
-    const running = playing && !hover && inView;
+    const running = playing && inView;
 
     const progRef = useRef(0);
 
@@ -122,10 +121,6 @@ export default function HomeScope() {
             ref={sectionRef}
             className={`${styles.scope} ${reduce ? styles.scopeStill : ""}`}
             aria-label="03 SCOPE 단계 소개"
-            onMouseEnter={() => setHover(true)}
-            onMouseLeave={() => setHover(false)}
-            onFocus={() => setHover(true)}
-            onBlur={() => setHover(false)}
         >
             {steps.map((s, i) => (
                 <div

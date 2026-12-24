@@ -607,8 +607,7 @@
 }
 
 .tab:focus-visible,
-.playBtn:focus-visible,
-.arrowBtn:focus-visible {
+.playBtn:focus-visible {
     outline: 2px solid #8fb6f0;
     outline-offset: 4px;
 }
@@ -744,6 +743,7 @@
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     scroll-behavior: smooth;
+    cursor: grab;
     padding-bottom: 8px;
     scrollbar-width: none;
     list-style: none;
@@ -751,8 +751,17 @@
     padding-left: 0;
 }
 
+.devTrack:active {
+    cursor: grabbing;
+}
+
 .devTrack::-webkit-scrollbar {
     display: none;
+}
+
+.devTrack:focus-visible {
+    outline: 2px solid #8fb6f0;
+    outline-offset: 4px;
 }
 
 .devCard {
@@ -842,53 +851,6 @@
     font-size: 14px;
     font-weight: 700;
     color: #ffffff;
-}
-
-.devControls {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    margin-top: 20px;
-}
-
-.devProgress {
-    flex: 1;
-    height: 2px;
-    background: rgba(255, 255, 255, 0.14);
-    position: relative;
-}
-
-.devProgress span {
-    position: absolute;
-    left: 0;
-    top: 0;
-    height: 2px;
-    background: #8fb6f0;
-    transition: width 200ms ease;
-}
-
-.arrows {
-    display: flex;
-    gap: 10px;
-}
-
-.arrowBtn {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    background: transparent;
-    color: #ffffff;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-}
-
-.arrowBtn:disabled {
-    opacity: 0.35;
-    cursor: default;
 }
 
 .devPoints {
@@ -1202,8 +1164,7 @@
     .scopeLayer img,
     .scopeText,
     .scopeWord,
-    .productImg img,
-    .devProgress span {
+    .productImg img {
         transition: none !important;
     }
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { PointerEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import styles from "./home.module.css";
@@ -45,21 +46,47 @@ const cases = [
     },
 ];
 
+const AUTO_INTERVAL = 5000;
+const REDUCE_QUERY = "(prefers-reduced-motion: reduce)";
+
+function subscribeReduce(callback: () => void) {
+    const media = window.matchMedia(REDUCE_QUERY);
+    media.addEventListener("change", callback);
+    return () => media.removeEventListener("change", callback);
+}
+
+function getReduce() {
+    return window.matchMedia(REDUCE_QUERY).matches;
+}
+
 export default function HomeDevelopment() {
+    const sectionRef = useRef<HTMLElement | null>(null);
     const trackRef = useRef<HTMLUListElement | null>(null);
-    const [progress, setProgress] = useState(0);
-    const [atStart, setAtStart] = useState(true);
-    const [atEnd, setAtEnd] = useState(false);
+    const dragRef = useRef<{ pointerId: number; x: number; left: number } | null>(null);
+    const lastInteractionRef = useRef(0);
+    const [inView, setInView] = useState(false);
+    const reduce = useSyncExternalStore(subscribeReduce, getReduce, () => false);
+
+    const getStep = (el: HTMLUListElement) => {
+        const cards = el.querySelectorAll("li");
+        return cards.length > 1 ? cards[1].offsetLeft - cards[0].offsetLeft : 0;
+    };
+
+    const markInteraction = () => {
+        lastInteractionRef.current = Date.now();
+    };
 
     const update = useCallback(() => {
         const el = trackRef.current;
         if (!el) return;
-        const max = el.scrollWidth - el.clientWidth;
-        const visible = el.clientWidth / el.scrollWidth;
-        const ratio = max > 0 ? el.scrollLeft / max : 1;
-        setProgress(Math.min(1, visible + (1 - visible) * ratio));
-        setAtStart(el.scrollLeft <= 4);
-        setAtEnd(el.scrollLeft >= max - 4);
+        const cards = el.querySelectorAll("li");
+        if (cards.length < cases.length + 1) return;
+        const cycle = cards[cases.length].offsetLeft - cards[0].offsetLeft;
+        if (cycle <= 0) return;
+
+        if (!dragRef.current && el.scrollLeft >= cycle - 2) {
+            el.scrollTo({ left: el.scrollLeft % cycle, behavior: "instant" });
+        }
     }, []);
 
     useEffect(() => {
@@ -68,16 +95,67 @@ export default function HomeDevelopment() {
         return () => window.removeEventListener("resize", update);
     }, [update]);
 
-    const go = (dir: 1 | -1) => {
-        const el = trackRef.current;
-        if (!el) return;
-        const card = el.querySelector("li");
-        const step = card ? card.getBoundingClientRect().width + 20 : el.clientWidth * 0.8;
-        el.scrollBy({ left: dir * step, behavior: "smooth" });
+    useEffect(() => {
+        const section = sectionRef.current;
+        if (!section) return;
+        const observer = new IntersectionObserver(
+            ([entry]) => setInView(entry.isIntersecting),
+            { threshold: 0.1 }
+        );
+        observer.observe(section);
+        return () => observer.disconnect();
+    }, []);
+
+    useEffect(() => {
+        if (reduce || !inView) return;
+        const timer = window.setInterval(() => {
+            const el = trackRef.current;
+            if (!el || document.hidden || dragRef.current) return;
+            if (Date.now() - lastInteractionRef.current < AUTO_INTERVAL) return;
+            const cards = el.querySelectorAll("li");
+            const step = getStep(el);
+            if (!step || cards.length < cases.length + 1) return;
+            const cycle = cards[cases.length].offsetLeft - cards[0].offsetLeft;
+            const next = Math.min(cycle, (Math.floor(el.scrollLeft / step + 0.02) + 1) * step);
+            el.scrollTo({ left: next, behavior: "smooth" });
+        }, AUTO_INTERVAL);
+        return () => window.clearInterval(timer);
+    }, [inView, reduce]);
+
+    const startDrag = (event: PointerEvent<HTMLUListElement>) => {
+        markInteraction();
+        if (event.pointerType !== "mouse" || event.button !== 0) return;
+        const el = event.currentTarget;
+        dragRef.current = { pointerId: event.pointerId, x: event.clientX, left: el.scrollLeft };
+        el.style.scrollBehavior = "auto";
+        el.style.scrollSnapType = "none";
+        el.style.userSelect = "none";
+        el.setPointerCapture(event.pointerId);
+    };
+
+    const moveDrag = (event: PointerEvent<HTMLUListElement>) => {
+        const drag = dragRef.current;
+        if (!drag || drag.pointerId !== event.pointerId) return;
+        markInteraction();
+        event.currentTarget.scrollLeft = drag.left - (event.clientX - drag.x);
+    };
+
+    const endDrag = (event: PointerEvent<HTMLUListElement>) => {
+        const drag = dragRef.current;
+        if (!drag || drag.pointerId !== event.pointerId) return;
+        const el = event.currentTarget;
+        dragRef.current = null;
+        el.style.scrollBehavior = "";
+        el.style.scrollSnapType = "";
+        el.style.userSelect = "";
+        if (el.hasPointerCapture(event.pointerId)) el.releasePointerCapture(event.pointerId);
+        markInteraction();
+        const step = getStep(el);
+        if (step) el.scrollTo({ left: Math.round(el.scrollLeft / step) * step, behavior: "smooth" });
     };
 
     return (
-        <section id="dev" className={styles.dev}>
+        <section id="dev" ref={sectionRef} className={styles.dev}>
             <div className={`${styles.wrap} ${styles.devInner}`}>
                 <div className={styles.secHead}>
                     <div className={`${styles.secHeadText} ${styles.devHead}`}>
@@ -101,9 +179,31 @@ export default function HomeDevelopment() {
                 </div>
 
                 <div>
-                    <ul ref={trackRef} className={styles.devTrack} onScroll={update} aria-label="개발 사례">
-                        {cases.map((c) => (
-                            <li key={c.title} className={styles.devCard}>
+                    <ul
+                        ref={trackRef}
+                        className={styles.devTrack}
+                        onScroll={update}
+                        onPointerDown={startDrag}
+                        onPointerMove={moveDrag}
+                        onPointerUp={endDrag}
+                        onPointerCancel={endDrag}
+                        onWheel={(event) => {
+                            if (event.deltaX !== 0 || event.shiftKey) markInteraction();
+                        }}
+                        onKeyDown={(event) => {
+                            if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+                                markInteraction();
+                            }
+                        }}
+                        aria-label="개발 사례"
+                        tabIndex={0}
+                    >
+                        {[...cases, ...cases].map((c, index) => (
+                            <li
+                                key={`${c.title}-${index}`}
+                                className={styles.devCard}
+                                aria-hidden={index >= cases.length ? "true" : undefined}
+                            >
                                 <div className={styles.devImg}>
                                     <Image src={c.img} alt={c.title} fill sizes="(max-width: 560px) 84vw, 372px" />
                                 </div>
@@ -127,35 +227,6 @@ export default function HomeDevelopment() {
                         ))}
                     </ul>
 
-                    <div className={styles.devControls}>
-                        <div className={styles.devProgress} aria-hidden="true">
-                            <span style={{ width: `${Math.round(progress * 100)}%` }} />
-                        </div>
-                        <div className={styles.arrows}>
-                            <button
-                                type="button"
-                                className={styles.arrowBtn}
-                                aria-label="이전 사례"
-                                onClick={() => go(-1)}
-                                disabled={atStart}
-                            >
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                                    <path d="M15 6l-6 6 6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                                </svg>
-                            </button>
-                            <button
-                                type="button"
-                                className={styles.arrowBtn}
-                                aria-label="다음 사례"
-                                onClick={() => go(1)}
-                                disabled={atEnd}
-                            >
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                                    <path d="M9 6l6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
                 </div>
 
                 <div className={styles.devPoints}>
