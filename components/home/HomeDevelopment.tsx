@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { PointerEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -46,7 +46,7 @@ const cases = [
     },
 ];
 
-const AUTO_INTERVAL = 5000;
+const SCROLL_SPEED = 40; // px per second
 const REDUCE_QUERY = "(prefers-reduced-motion: reduce)";
 
 function subscribeReduce(callback: () => void) {
@@ -63,37 +63,26 @@ export default function HomeDevelopment() {
     const sectionRef = useRef<HTMLElement | null>(null);
     const trackRef = useRef<HTMLUListElement | null>(null);
     const dragRef = useRef<{ pointerId: number; x: number; left: number } | null>(null);
-    const lastInteractionRef = useRef(0);
+    const pointerDownRef = useRef(false);
+    const cycleRef = useRef(0);
     const [inView, setInView] = useState(false);
     const reduce = useSyncExternalStore(subscribeReduce, getReduce, () => false);
 
-    const getStep = (el: HTMLUListElement) => {
-        const cards = el.querySelectorAll("li");
-        return cards.length > 1 ? cards[1].offsetLeft - cards[0].offsetLeft : 0;
-    };
-
-    const markInteraction = () => {
-        lastInteractionRef.current = Date.now();
-    };
-
-    const update = useCallback(() => {
+    useEffect(() => {
         const el = trackRef.current;
         if (!el) return;
-        const cards = el.querySelectorAll("li");
-        if (cards.length < cases.length + 1) return;
-        const cycle = cards[cases.length].offsetLeft - cards[0].offsetLeft;
-        if (cycle <= 0) return;
-
-        if (!dragRef.current && el.scrollLeft >= cycle - 2) {
-            el.scrollTo({ left: el.scrollLeft % cycle, behavior: "instant" });
-        }
+        const measure = () => {
+            const cards = el.querySelectorAll("li");
+            if (cards.length < cases.length + 1) return;
+            cycleRef.current = cards[cases.length].offsetLeft - cards[0].offsetLeft;
+            if (cycleRef.current > 0 && el.scrollLeft >= cycleRef.current) {
+                el.scrollLeft %= cycleRef.current;
+            }
+        };
+        measure();
+        window.addEventListener("resize", measure);
+        return () => window.removeEventListener("resize", measure);
     }, []);
-
-    useEffect(() => {
-        update();
-        window.addEventListener("resize", update);
-        return () => window.removeEventListener("resize", update);
-    }, [update]);
 
     useEffect(() => {
         const section = sectionRef.current;
@@ -108,27 +97,26 @@ export default function HomeDevelopment() {
 
     useEffect(() => {
         if (reduce || !inView) return;
-        const timer = window.setInterval(() => {
+        let frame = 0;
+        let last = 0;
+        const tick = (now: number) => {
             const el = trackRef.current;
-            if (!el || document.hidden || dragRef.current) return;
-            if (Date.now() - lastInteractionRef.current < AUTO_INTERVAL) return;
-            const cards = el.querySelectorAll("li");
-            const step = getStep(el);
-            if (!step || cards.length < cases.length + 1) return;
-            const cycle = cards[cases.length].offsetLeft - cards[0].offsetLeft;
-            const next = Math.min(cycle, (Math.floor(el.scrollLeft / step + 0.02) + 1) * step);
-            el.scrollTo({ left: next, behavior: "smooth" });
-        }, AUTO_INTERVAL);
-        return () => window.clearInterval(timer);
+            const elapsed = last ? Math.min(now - last, 64) : 0;
+            last = now;
+            if (el && cycleRef.current > 0 && !pointerDownRef.current && !document.hidden) {
+                el.scrollLeft = (el.scrollLeft + SCROLL_SPEED * elapsed / 1000) % cycleRef.current;
+            }
+            frame = requestAnimationFrame(tick);
+        };
+        frame = requestAnimationFrame(tick);
+        return () => cancelAnimationFrame(frame);
     }, [inView, reduce]);
 
     const startDrag = (event: PointerEvent<HTMLUListElement>) => {
-        markInteraction();
+        pointerDownRef.current = true;
         if (event.pointerType !== "mouse" || event.button !== 0) return;
         const el = event.currentTarget;
         dragRef.current = { pointerId: event.pointerId, x: event.clientX, left: el.scrollLeft };
-        el.style.scrollBehavior = "auto";
-        el.style.scrollSnapType = "none";
         el.style.userSelect = "none";
         el.setPointerCapture(event.pointerId);
     };
@@ -136,22 +124,17 @@ export default function HomeDevelopment() {
     const moveDrag = (event: PointerEvent<HTMLUListElement>) => {
         const drag = dragRef.current;
         if (!drag || drag.pointerId !== event.pointerId) return;
-        markInteraction();
         event.currentTarget.scrollLeft = drag.left - (event.clientX - drag.x);
     };
 
     const endDrag = (event: PointerEvent<HTMLUListElement>) => {
+        pointerDownRef.current = false;
         const drag = dragRef.current;
         if (!drag || drag.pointerId !== event.pointerId) return;
         const el = event.currentTarget;
         dragRef.current = null;
-        el.style.scrollBehavior = "";
-        el.style.scrollSnapType = "";
         el.style.userSelect = "";
         if (el.hasPointerCapture(event.pointerId)) el.releasePointerCapture(event.pointerId);
-        markInteraction();
-        const step = getStep(el);
-        if (step) el.scrollTo({ left: Math.round(el.scrollLeft / step) * step, behavior: "smooth" });
     };
 
     return (
@@ -169,8 +152,7 @@ export default function HomeDevelopment() {
                             함께 만듭니다.
                         </h2>
                         <p className={styles.lead}>
-                            고객사 OEM 개발부터 협력사 ZEuON(제온)과의 개발·생산 협업까지, 설계 검토와 부품
-                            조달, 양산 전환을 함께 수행합니다.
+                            고객사 OEM 개발부터 설계 검토와 부품 조달, 양산 전환까지 함께 수행합니다.
                         </p>
                     </div>
                     <Link href="/business" className={styles.btnOutline}>
@@ -182,19 +164,10 @@ export default function HomeDevelopment() {
                     <ul
                         ref={trackRef}
                         className={styles.devTrack}
-                        onScroll={update}
                         onPointerDown={startDrag}
                         onPointerMove={moveDrag}
                         onPointerUp={endDrag}
                         onPointerCancel={endDrag}
-                        onWheel={(event) => {
-                            if (event.deltaX !== 0 || event.shiftKey) markInteraction();
-                        }}
-                        onKeyDown={(event) => {
-                            if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
-                                markInteraction();
-                            }
-                        }}
                         aria-label="개발 사례"
                         tabIndex={0}
                     >

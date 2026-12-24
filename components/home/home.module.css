@@ -741,8 +741,6 @@
     display: flex;
     gap: 20px;
     overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scroll-behavior: smooth;
     cursor: grab;
     padding-bottom: 8px;
     scrollbar-width: none;
@@ -766,7 +764,6 @@
 
 .devCard {
     flex: 0 0 372px;
-    scroll-snap-align: start;
     background: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 22px;
@@ -1172,7 +1169,4 @@
         transform: none;
     }
 
-    .devTrack {
-        scroll-behavior: auto;
-    }
 }
