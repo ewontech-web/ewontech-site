@@ -1,3 +1,4 @@
+import Image from "next/image";
 import styles from "./ProductionShowcase.module.css";
 import Reveal from "@/components/common/Reveal";
 
@@ -107,11 +108,13 @@ export default function ProductionShowcase() {
                                 className={`${styles.item} ${reversed ? styles.reverse : ""}`}
                             >
                                 <div className={styles.media}>
-                                    <img
+                                    <Image
                                         className={styles.img}
                                         src={it.imageSrc}
                                         alt={it.imageAlt}
-                                        loading="lazy"
+                                        width={1024}
+                                        height={1024}
+                                        sizes="(max-width: 900px) 100vw, 480px"
                                     />
                                 </div>
 

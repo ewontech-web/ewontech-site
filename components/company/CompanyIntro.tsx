@@ -26,7 +26,7 @@ export default function CompanyIntro() {
                 <div className={styles.imgBox} aria-hidden="true">
                     <Image
                         src="/company/intro.jpg"
-                        alt=""
+                        alt="이원테크 생산 현장"
                         fill
                         sizes="(max-width: 860px) 0px, 45vw"
                         className={styles.img}

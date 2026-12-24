@@ -1,3 +1,4 @@
+import Image from "next/image";
 import styles from "./ContactInquirySection.module.css";
 import Container from "@/components/layout/Container";
 import ContactForm from "./ContactForm";
@@ -11,7 +12,14 @@ export default function ContactInquirySection() {
                 </div>
 
                 <div className={styles.right}>
-                    <img src="/contact/inquiry.jpg" alt="" className={styles.rightImg} loading="lazy" decoding="async" />
+                    <Image
+                        src="/contact/inquiry.jpg"
+                        alt="이원테크 제조 협업 상담"
+                        width={1280}
+                        height={1920}
+                        sizes="(max-width: 900px) 0px, 50vw"
+                        className={styles.rightImg}
+                    />
                 </div>
             </div>
         </Container>

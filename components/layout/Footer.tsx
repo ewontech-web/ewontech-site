@@ -36,7 +36,7 @@ export default function Footer() {
                     <div className="space-y-2">
                         <div className="text-lg font-semibold">이원테크</div>
                         <p className="text-sm text-neutral-400">
-                            산업 전자제작 OEM/ODM 개발·생산 파트너
+                            산업 전자제품 OEM/ODM 개발·생산 파트너
                         </p>
                     </div>
 
