@@ -61,9 +61,6 @@ export function HomeContact() {
                         <Link href="/contact" className={styles.btnWhite}>
                             문의하기
                         </Link>
-                        <a href="tel:0314271243" className={styles.btnGhost}>
-                            031-427-1243
-                        </a>
                     </div>
                 </div>
             </div>
