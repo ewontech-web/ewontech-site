@@ -6,25 +6,25 @@ import Image from "next/image";
 import Link from "next/link";
 import styles from "./home.module.css";
 
-// 수행 범위 태그는 공개 자료(이원테크 사업분야, 제온 홈페이지)에 적힌 범위만 넣었습니다.
+// 수행 범위 태그는 공개 자료(이원테크 사업분야 등)에 적힌 범위만 넣었습니다.
 const cases = [
     {
         img: "/home/dev/load-limiter.jpg",
-        badge: "협력 개발",
-        field: "산업 안전 · with ZEuON",
+        badge: "생산 협력",
+        field: "산업 안전",
         title: "IIoT 로드리미터",
         desc: "크레인·호이스트 등 양중기 과부하방지장치",
-        tags: ["ZEuON 개발", "군포 생산 연계", "조립 · 시험"],
-        result: "✓ KCs 양산체계 심사 승인 (2025.09)",
+        tags: ["조립 · 시험", "양산"],
+        result: "✓ KCs 양산체계 심사 승인 제품 (2025.09)",
     },
     {
         img: "/home/dev/gateway.jpg",
-        badge: "협력 개발",
-        field: "산업 IoT · with ZEuON",
+        badge: "생산 협력",
+        field: "산업 IoT",
         title: "무선 Gateway · 송수신기",
         desc: "센서·계측기 데이터를 모아 서버와 운영 화면으로 전송",
-        tags: ["ZEuON 개발", "군포 생산 연계", "조립 · 시험"],
-        result: "✓ ZEuON 제품 생산 협업",
+        tags: ["조립 · 시험", "양산"],
+        result: "✓ 산업 현장 적용 제품",
     },
     {
         img: "/business/cat-2.jpg",
@@ -99,12 +99,18 @@ export default function HomeDevelopment() {
         if (reduce || !inView) return;
         let frame = 0;
         let last = 0;
+        // 브라우저가 scrollLeft를 정수·0.5px 단위로 반올림하므로(120Hz 화면, 외장 모니터, Safari)
+        // 소수점 위치를 따로 누적해야 느린 속도에서도 멈추지 않습니다.
+        let pos = trackRef.current?.scrollLeft ?? 0;
         const tick = (now: number) => {
             const el = trackRef.current;
             const elapsed = last ? Math.min(now - last, 64) : 0;
             last = now;
             if (el && cycleRef.current > 0 && !pointerDownRef.current && !document.hidden) {
-                el.scrollLeft = (el.scrollLeft + SCROLL_SPEED * elapsed / 1000) % cycleRef.current;
+                // 사용자가 직접 스크롤했으면 그 위치에서 이어서 진행
+                if (Math.abs(el.scrollLeft - pos) > 2) pos = el.scrollLeft;
+                pos = (pos + (SCROLL_SPEED * elapsed) / 1000) % cycleRef.current;
+                el.scrollLeft = pos;
             }
             frame = requestAnimationFrame(tick);
         };
